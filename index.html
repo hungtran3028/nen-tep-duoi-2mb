@@ -954,13 +954,19 @@
       }
 
       const presets = [
-        [1600, 0.78, 'Giữ chữ nét · Ảnh 1600px q=78'],
-        [1280, 0.65, 'Giữ chữ nét · Ảnh 1280px q=65'],
-        [1024, 0.55, 'Giữ chữ nét · Ảnh 1024px q=55'],
-        [860,  0.45, 'Giữ chữ nét · Ảnh 860px q=45'],
-        [720,  0.36, 'Giữ chữ nét · Ảnh 720px q=36'],
-        [580,  0.28, 'Giữ chữ nét · Ảnh 580px q=28'],
-        [480,  0.22, 'Giữ chữ nét · Ảnh 480px q=22'],
+        [1600, 0.78, false, 'Giữ chữ nét · Ảnh 1600px q=78'],
+        [1280, 0.65, false, 'Giữ chữ nét · Ảnh 1280px q=65'],
+        [1024, 0.55, false, 'Giữ chữ nét · Ảnh 1024px q=55'],
+        [860,  0.45, false, 'Giữ chữ nét · Ảnh 860px q=45'],
+        [720,  0.36, false, 'Giữ chữ nét · Ảnh 720px q=36'],
+        [580,  0.28, false, 'Giữ chữ nét · Ảnh 580px q=28'],
+        [480,  0.24, false, 'Giữ chữ nét · Ảnh 480px q=24'],
+        [400,  0.22, false, 'Giữ chữ nét · Ảnh 400px q=22'],
+        [340,  0.20, false, 'Giữ chữ nét · Ảnh 340px q=20'],
+        [290,  0.18, false, 'Giữ chữ nét · Ảnh 290px q=18'],
+        [440,  0.26, true,  'Giữ chữ nét · Ảnh trắng đen 440px'],
+        [340,  0.20, true,  'Giữ chữ nét · Ảnh trắng đen 340px'],
+        [260,  0.16, true,  'Giữ chữ nét · Ảnh trắng đen 260px'],
       ];
 
       let bestBlob = null;
@@ -968,7 +974,7 @@
 
       try {
         for (let r = 0; r < presets.length; r++) {
-          const [maxDim, q, label] = presets[r];
+          const [maxDim, q, gray, label] = presets[r];
           onProgress(18 + Math.round((r / presets.length) * 65), `Đang nén ảnh trong PDF (${label})...`);
           await new Promise(res => setTimeout(res, 0));
 
@@ -976,7 +982,9 @@
             const scale = Math.max(item.width, item.height) > maxDim
               ? maxDim / Math.max(item.width, item.height)
               : 1.0;
-            const work = scale < 1.0 ? drawScaled(item.canvas, scale, '#ffffff') : item.canvas;
+            const work = (scale < 1.0 || gray)
+              ? cloneCanvasScaled(item.canvas, scale, gray)
+              : item.canvas;
             const jpgBlob = await canvasToBlob(work, 'image/jpeg', q);
             if (!jpgBlob) continue;
             const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
