@@ -450,6 +450,7 @@
 
   <!-- Local self-hosted libraries (zero external CDN required) -->
   <script src="./libs/jszip.min.js"></script>
+  <script src="./libs/pdf-lib.min.js"></script>
   <script src="./libs/jspdf.umd.min.js"></script>
   <script src="./libs/pdf.min.js"></script>
 
@@ -510,7 +511,8 @@
     function renderEngineStatus() {
       const list = [
         ['Ảnh (Canvas)', true],
-        ['PDF (pdf.js + jsPDF)', Boolean(window.pdfjsLib && window.jspdf)],
+        ['PDF giữ chữ nét (pdf-lib)', Boolean(window.PDFLib)],
+        ['PDF dự phòng (pdf.js + jsPDF)', Boolean(window.pdfjsLib && window.jspdf)],
         ['Office & ZIP (JSZip)', Boolean(window.JSZip)],
       ];
       engineStatus.innerHTML = list.map(([label, ok]) =>
@@ -634,7 +636,7 @@
         <div class="item-top">
           <div>
             <div class="item-name">${escapeHtml(file.name)}</div>
-            <div class="item-meta">Gốc: ${fmtBytes(file.size)} · <span class="js-status">Đang phân tích...</span></div>
+            <div class="item-meta js-meta">Gốc: ${fmtBytes(file.size)} · <span class="js-status">Đang phân tích...</span></div>
           </div>
           <span class="status-chip chip-run js-chip">Đang nén</span>
         </div>
@@ -799,7 +801,228 @@
     }
 
     // ------------------------------------------------------------------
-    // PDF compression (pdf.js + jsPDF)
+    // PDF compression Phase 1: Vector-preserving image recompression (pdf-lib)
+    // Giữ nguyên 100% chữ vector, font, bảng biểu, đường link sắc nét!
+    // ------------------------------------------------------------------
+    function unwrapFilterName(filterObj) {
+      const { PDFName, PDFArray } = window.PDFLib;
+      if (filterObj instanceof PDFName) return filterObj.toString();
+      if (filterObj instanceof PDFArray && filterObj.size() === 1) {
+        const first = filterObj.get(0);
+        if (first instanceof PDFName) return first.toString();
+      }
+      return filterObj ? filterObj.toString() : '';
+    }
+
+    function getColorComponents(csObj, context) {
+      const { PDFName, PDFArray, PDFDict, PDFRef, PDFNumber } = window.PDFLib;
+      let target = csObj;
+      if (target instanceof PDFRef) target = context.lookup(target);
+      if (target instanceof PDFName) {
+        const s = target.toString();
+        if (s === '/DeviceRGB') return 3;
+        if (s === '/DeviceGray') return 1;
+        return 0;
+      }
+      if (target instanceof PDFArray && target.size() >= 2) {
+        const kind = target.get(0)?.toString?.() || '';
+        if (kind === '/ICCBased') {
+          let icc = target.get(1);
+          if (icc instanceof PDFRef) icc = context.lookup(icc);
+          if (icc && icc.dict instanceof PDFDict) {
+            const nObj = icc.dict.get(PDFName.of('N'));
+            const n = nObj instanceof PDFNumber ? nObj.asNumber() : 0;
+            if (n === 3 || n === 1) return n;
+          }
+        }
+      }
+      return 0;
+    }
+
+    async function decodePdfImageToCanvas(obj, context) {
+      const { PDFName, PDFNumber, decodePDFRawStream } = window.PDFLib;
+      const d = obj.dict;
+      if (d.has(PDFName.of('SMask')) || d.has(PDFName.of('Mask'))) return null;
+      const imgMask = d.get(PDFName.of('ImageMask'));
+      if (imgMask && imgMask.toString() === 'true') return null;
+
+      const wObj = d.get(PDFName.of('Width'));
+      const hObj = d.get(PDFName.of('Height'));
+      const w = wObj instanceof PDFNumber ? wObj.asNumber() : 0;
+      const h = hObj instanceof PDFNumber ? hObj.asNumber() : 0;
+      if (w < 24 || h < 24) return null;
+
+      const origLen = obj.contents ? obj.contents.length : 0;
+      if (origLen < 2500) return null;
+
+      const filter = unwrapFilterName(d.get(PDFName.of('Filter')));
+
+      if (filter === '/DCTDecode') {
+        try {
+          const blob = new Blob([obj.contents], { type: 'image/jpeg' });
+          const img = await loadImageFromBlob(blob);
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          return { canvas, width: w, height: h, origLen };
+        } catch {
+          return null;
+        }
+      }
+
+      if (filter === '/FlateDecode' || filter === '') {
+        const bpcObj = d.get(PDFName.of('BitsPerComponent'));
+        const bpc = bpcObj instanceof PDFNumber ? bpcObj.asNumber() : 8;
+        if (bpc !== 8) return null;
+        const comps = getColorComponents(d.get(PDFName.of('ColorSpace')), context);
+        if (comps !== 1 && comps !== 3) return null;
+
+        try {
+          const pixels = filter === '/FlateDecode'
+            ? decodePDFRawStream(obj).decode()
+            : obj.contents;
+          if (!pixels || pixels.length !== w * h * comps) return null;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          const imgData = ctx.createImageData(w, h);
+          const out = imgData.data;
+
+          if (comps === 3) {
+            for (let i = 0, j = 0; i < pixels.length; i += 3, j += 4) {
+              out[j] = pixels[i];
+              out[j + 1] = pixels[i + 1];
+              out[j + 2] = pixels[i + 2];
+              out[j + 3] = 255;
+            }
+          } else {
+            for (let i = 0, j = 0; i < pixels.length; i += 1, j += 4) {
+              const y = pixels[i];
+              out[j] = y;
+              out[j + 1] = y;
+              out[j + 2] = y;
+              out[j + 3] = 255;
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+          return { canvas, width: w, height: h, origLen };
+        } catch {
+          return null;
+        }
+      }
+
+      return null;
+    }
+
+    async function compressPdfVectorPreserving(arrayBuf, baseName, targetBytes, onProgress) {
+      if (!window.PDFLib) return null;
+      const { PDFDocument, PDFName, PDFNumber, PDFRawStream } = window.PDFLib;
+
+      onProgress(10, 'Đang phân tích ảnh nhúng (giữ nguyên chữ sắc nét)...');
+      let doc;
+      try {
+        doc = await PDFDocument.load(arrayBuf.slice(0), { ignoreEncryption: true });
+      } catch {
+        return null;
+      }
+
+      const cachedImages = [];
+      for (const [ref, obj] of doc.context.enumerateIndirectObjects()) {
+        if (!(obj instanceof PDFRawStream)) continue;
+        if (obj.dict.get(PDFName.of('Subtype')) !== PDFName.of('Image')) continue;
+        const decoded = await decodePdfImageToCanvas(obj, doc.context);
+        if (decoded) {
+          cachedImages.push({ ref, origObj: obj, ...decoded });
+        }
+      }
+
+      if (!cachedImages.length) {
+        // Thử lưu lại với object streams xem có giảm đủ dưới giới hạn không
+        const saved = await doc.save({ useObjectStreams: true });
+        if (saved.byteLength < targetBytes) {
+          return {
+            blob: new Blob([saved], { type: 'application/pdf' }),
+            method: 'PDF tối ưu cấu trúc (giữ nguyên 100% chữ nét)',
+            underLimit: true,
+          };
+        }
+        return null;
+      }
+
+      const presets = [
+        [1600, 0.78, 'Giữ chữ nét · Ảnh 1600px q=78'],
+        [1280, 0.65, 'Giữ chữ nét · Ảnh 1280px q=65'],
+        [1024, 0.55, 'Giữ chữ nét · Ảnh 1024px q=55'],
+        [860,  0.45, 'Giữ chữ nét · Ảnh 860px q=45'],
+        [720,  0.36, 'Giữ chữ nét · Ảnh 720px q=36'],
+        [580,  0.28, 'Giữ chữ nét · Ảnh 580px q=28'],
+        [480,  0.22, 'Giữ chữ nét · Ảnh 480px q=22'],
+      ];
+
+      let bestBlob = null;
+      let bestLabel = '';
+
+      try {
+        for (let r = 0; r < presets.length; r++) {
+          const [maxDim, q, label] = presets[r];
+          onProgress(18 + Math.round((r / presets.length) * 65), `Đang nén ảnh trong PDF (${label})...`);
+          await new Promise(res => setTimeout(res, 0));
+
+          for (const item of cachedImages) {
+            const scale = Math.max(item.width, item.height) > maxDim
+              ? maxDim / Math.max(item.width, item.height)
+              : 1.0;
+            const work = scale < 1.0 ? drawScaled(item.canvas, scale, '#ffffff') : item.canvas;
+            const jpgBlob = await canvasToBlob(work, 'image/jpeg', q);
+            if (!jpgBlob) continue;
+            const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+
+            if (jpgBytes.byteLength < item.origLen) {
+              const newDict = item.origObj.dict.clone(doc.context);
+              newDict.set(PDFName.of('Type'), PDFName.of('XObject'));
+              newDict.set(PDFName.of('Subtype'), PDFName.of('Image'));
+              newDict.set(PDFName.of('Width'), PDFNumber.of(work.width));
+              newDict.set(PDFName.of('Height'), PDFNumber.of(work.height));
+              newDict.set(PDFName.of('ColorSpace'), PDFName.of('DeviceRGB'));
+              newDict.set(PDFName.of('BitsPerComponent'), PDFNumber.of(8));
+              newDict.set(PDFName.of('Filter'), PDFName.of('DCTDecode'));
+              newDict.set(PDFName.of('Length'), PDFNumber.of(jpgBytes.byteLength));
+              newDict.delete(PDFName.of('DecodeParms'));
+              newDict.delete(PDFName.of('Decode'));
+              newDict.delete(PDFName.of('Intent'));
+              doc.context.assign(item.ref, PDFRawStream.of(newDict, jpgBytes));
+            } else {
+              doc.context.assign(item.ref, item.origObj);
+            }
+          }
+
+          const saved = await doc.save({ useObjectStreams: true });
+          const blob = new Blob([saved], { type: 'application/pdf' });
+          if (!bestBlob || blob.size < bestBlob.size) {
+            bestBlob = blob;
+            bestLabel = label;
+          }
+          if (blob.size < targetBytes) {
+            return { blob, method: `PDF (${label})`, underLimit: true };
+          }
+        }
+      } finally {
+        for (const item of cachedImages) {
+          item.canvas.width = 0;
+          item.canvas.height = 0;
+        }
+      }
+
+      return bestBlob ? { blob: bestBlob, method: `PDF (${bestLabel})`, underLimit: false } : null;
+    }
+
+    // ------------------------------------------------------------------
+    // PDF compression Phase 2: Rasterize fallback (pdf.js + jsPDF)
+    // Chỉ dùng khi PDF không thể giảm dưới giới hạn bằng cách giữ chữ vector.
     // ------------------------------------------------------------------
     function cloneCanvasScaled(srcCanvas, scale, grayscale) {
       const w = Math.max(24, Math.round(srcCanvas.width * scale));
@@ -846,19 +1069,36 @@
     }
 
     async function compressPdfBlob(arrayBuf, baseName, targetBytes, onProgress) {
+      // Phase 1: Nén ảnh nhúng bên trong, GIỮ NGUYÊN 100% chữ vector sắc nét!
+      if (window.PDFLib) {
+        try {
+          const vecRes = await compressPdfVectorPreserving(arrayBuf, baseName, targetBytes, onProgress);
+          if (vecRes && vecRes.underLimit) {
+            return {
+              outputs: [{ name: `${getStem(baseName)}_nen.pdf`, blob: vecRes.blob }],
+              method: vecRes.method,
+              warnings: [],
+            };
+          }
+        } catch (err) {
+          console.warn('Vector-preserving PDF compression failed, falling back:', err);
+        }
+      }
+
+      // Phase 2: Dự phòng bằng pdf.js + jsPDF (ưu tiên độ nét cao hơn)
       if (!window.pdfjsLib || !window.jspdf) {
         throw new Error('Không tải được thư viện nén PDF (pdf.js / jsPDF).');
       }
-      onProgress(10, 'Đang đọc các trang PDF...');
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+      onProgress(15, 'Cần nén sâu hơn (chế độ dự phòng từng trang)...');
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuf.slice(0) }).promise;
       const numPages = pdf.numPages;
 
-      // Render một lần ở độ phân giải hợp lý để vừa nét vừa không tràn RAM điện thoại
-      const baseScale = numPages <= 8 ? 1.8 : numPages <= 20 ? 1.45 : numPages <= 45 ? 1.15 : 0.9;
+      // Render một lần ở độ phân giải hợp lý để vừa nét vừa không tràn RAM
+      const baseScale = numPages <= 8 ? 2.0 : numPages <= 25 ? 1.6 : numPages <= 60 ? 1.35 : 1.1;
       const pageItems = [];
 
       for (let p = 1; p <= numPages; p++) {
-        onProgress(10 + Math.round((p / numPages) * 40), `Đang xử lý trang ${p}/${numPages}...`);
+        onProgress(15 + Math.round((p / numPages) * 35), `Đang xử lý trang ${p}/${numPages}...`);
         const page = await pdf.getPage(p);
         const vp1 = page.getViewport({ scale: 1.0 });
         const vp = page.getViewport({ scale: baseScale });
@@ -875,15 +1115,13 @@
       const presets = [
         [1.00, 0.80, false, 'Rất nét · q=80'],
         [0.92, 0.70, false, 'Nét · q=70'],
-        [0.82, 0.60, false, 'Cân bằng · q=60'],
-        [0.72, 0.52, false, 'Gọn · q=52'],
-        [0.64, 0.44, false, 'Nén mạnh · q=44'],
-        [0.56, 0.36, false, 'Siêu nén · q=36'],
-        [0.48, 0.30, false, 'Cực đại · q=30'],
-        [0.66, 0.38, true,  'Trắng đen · q=38'],
-        [0.52, 0.30, true,  'Trắng đen siêu nén'],
-        [0.40, 0.24, true,  'Trắng đen cực đại'],
-        [0.32, 0.20, true,  'Trắng đen tối đa'],
+        [0.85, 0.62, false, 'Cân bằng · q=62'],
+        [0.78, 0.54, false, 'Gọn · q=54'],
+        [0.82, 0.50, true,  'Trắng đen rõ nét · q=50'],
+        [0.72, 0.42, true,  'Trắng đen nét · q=42'],
+        [0.64, 0.36, true,  'Trắng đen gọn · q=36'],
+        [0.56, 0.30, true,  'Trắng đen siêu nén'],
+        [0.46, 0.25, true,  'Trắng đen cực đại'],
       ];
 
       let bestBlob = null;
@@ -1171,7 +1409,7 @@
           }
 
           const diffTxt = savedPct >= 0 ? `giảm ${savedPct}%` : `tăng ${Math.abs(savedPct)}%`;
-          statusEl.textContent = `${fmtBytes(file.size)} → ${fmtBytes(maxOut)} (${diffTxt}) · ${result.method}`;
+          card.querySelector('.js-meta').textContent = `${fmtBytes(file.size)} → ${fmtBytes(maxOut)} (${diffTxt}) · ${result.method}`;
 
           dlEl.innerHTML = outputs.map(o => {
             const url = URL.createObjectURL(o.blob);
