@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nén Tệp Luôn Dưới 2MB — Miễn phí & Bảo mật</title>
+  <meta name="description" content="Công cụ nén ảnh, PDF, Word, Excel, PowerPoint và ZIP luôn dưới 2MB ngay trên trình duyệt. Không tải tệp lên máy chủ." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2318584a'/%3E%3Cpath d='M22 20h20v8H22zm4 14h12l-6 10z' fill='%23fff'/%3E%3Crect x='18' y='44' width='28' height='4' rx='2' fill='%23d7ebe5'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f6f5f2;
+      --surface: #ffffff;
+      --surface-soft: #faf9f7;
+      --text: #1c1b18;
+      --muted: #6b685f;
+      --border: #e5e2da;
+      --accent: #18584a;
+      --accent-hover: #13473b;
+      --accent-soft: #e7f1ee;
+      --ok: #177245;
+      --ok-bg: #e7f6ee;
+      --warn: #9a5b00;
+      --warn-bg: #fff4df;
+      --err: #b42318;
+      --err-bg: #feeceb;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 600px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 640px) {
+      .controls { grid-template-columns: 1fr; }
+      h1 { font-size: 25px; }
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .limit-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    input[type="number"], select {
+      height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    input[type="number"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="number"] {
+      width: 96px;
+      font-weight: 600;
+    }
+
+    .preset-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .pill.active, .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .checks {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .check input {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .check small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .dropzone {
+      border: 2px dashed #c9c4b8;
+      border-radius: var(--radius);
+      background: var(--surface);
+      padding: 44px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 16px;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .drop-title {
+      font-size: 17px;
+      font-weight: 650;
+      margin: 0 0 6px;
+    }
+
+    .drop-sub {
+      font-size: 13.5px;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+
+    .supported {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .list-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .item {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+    .item:last-child { margin-bottom: 0; }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .item-name {
+      font-weight: 650;
+      font-size: 14px;
+      word-break: break-word;
+    }
+
+    .item-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .chip-ok { color: var(--ok); background: var(--ok-bg); }
+    .chip-warn { color: var(--warn); background: var(--warn-bg); }
+    .chip-err { color: var(--err); background: var(--err-bg); }
+    .chip-run { color: var(--accent); background: var(--accent-soft); }
+
+    .bar {
+      height: 6px;
+      background: #e9e6de;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .downloads {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    .warnings {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--warn);
+      background: var(--warn-bg);
+      padding: 7px 10px;
+      border-radius: 8px;
+    }
+
+    .engines {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .engine-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+      background: #177245;
+    }
+    .engine-dot.off { background: #c4c0b6; }
+
+    footer {
+      margin-top: 28px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <span class="badge">Xử lý 100% trên trình duyệt · Không gửi tệp lên mạng</span>
+        <h1>Nén Tệp Luôn Dưới 2MB</h1>
+        <p class="subtitle">Tự động tìm mức chất lượng cao nhất để tệp luôn nhỏ hơn giới hạn (mặc định 2 MB = 2.000.000 byte). Dùng ngay trên máy tính và điện thoại.</p>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" id="shareBtn">Sao chép link</button>
+    </header>
+
+    <section class="panel">
+      <div class="controls">
+        <div>
+          <label class="field-label" for="limitVal">Giới hạn dung lượng tối đa</label>
+          <div class="limit-row">
+            <input id="limitVal" type="number" step="0.1" min="0.1" max="100" value="2.0" />
+            <select id="limitUnit" aria-label="Đơn vị dung lượng">
+              <option value="mb" selected>MB (1.000 KB · An toàn)</option>
+              <option value="mib">MiB (1.024 KB)</option>
+            </select>
+          </div>
+          <div class="preset-pills" id="presets">
+            <button type="button" class="pill" data-val="1.0">1 MB</button>
+            <button type="button" class="pill" data-val="1.9">1.9 MB</button>
+            <button type="button" class="pill active" data-val="2.0">2 MB</button>
+            <button type="button" class="pill" data-val="5.0">5 MB</button>
+            <button type="button" class="pill" data-val="10.0">10 MB</button>
+          </div>
+        </div>
+
+        <div class="checks">
+          <label class="check">
+            <input type="checkbox" id="optSplit" />
+            <span>
+              <strong>Chia nhỏ nếu không thể nén thêm</strong>
+              <small>Tự cắt thành .part001, .part002... mỗi phần đều dưới giới hạn</small>
+            </span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="optForce" />
+            <span>
+              <strong>Vẫn nén lại dù đã nhỏ hơn giới hạn</strong>
+              <small>Hữu ích khi bạn muốn giảm nhẹ thêm dung lượng</small>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="engines" id="engineStatus"></div>
+    </section>
+
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả tệp để nén">
+      <p class="drop-title">Kéo thả tệp vào đây hoặc bấm để chọn</p>
+      <p class="drop-sub">Hỗ trợ chọn nhiều tệp cùng lúc · Dữ liệu nằm hoàn toàn trên thiết bị của bạn</p>
+      <button type="button" class="btn btn-primary" id="pickBtn">Chọn tệp cần nén</button>
+      <input id="fileInput" type="file" multiple hidden />
+      <div class="supported">Hỗ trợ tốt nhất: <strong>Ảnh</strong> (JPG, PNG, WebP, BMP) · <strong>PDF</strong> · <strong>Office</strong> (DOCX, XLSX, PPTX) · <strong>ZIP</strong> · Tệp khác (nén ZIP / chia nhỏ)</div>
+    </div>
+
+    <section class="panel" id="resultsPanel" hidden>
+      <div class="list-header">
+        <h2>Kết quả nén (<span id="countText">0</span>)</h2>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="downloadAllBtn" hidden>Tải tất cả (.zip)</button>
+          <button type="button" class="btn btn-outline btn-sm" id="clearBtn">Xóa danh sách</button>
+        </div>
+      </div>
+      <div id="items"></div>
+    </section>
+
+    <footer>
+      Mọi thao tác nén diễn ra trực tiếp trong trình duyệt bằng HTML5 Canvas, pdf.js, jsPDF và JSZip — hoàn toàn bảo mật &amp; miễn phí.
+    </footer>
+  </div>
+
+  <!-- Local self-hosted libraries (zero external CDN required) -->
+  <script src="./libs/jszip.min.js"></script>
+  <script src="./libs/jspdf.umd.min.js"></script>
+  <script src="./libs/pdf.min.js"></script>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = './libs/pdf.worker.min.js';
+    }
+
+    const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif']);
+    const OFFICE_EXTS = new Set(['docx', 'xlsx', 'pptx']);
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const pickBtn = document.getElementById('pickBtn');
+    const limitVal = document.getElementById('limitVal');
+    const limitUnit = document.getElementById('limitUnit');
+    const optSplit = document.getElementById('optSplit');
+    const optForce = document.getElementById('optForce');
+    const resultsPanel = document.getElementById('resultsPanel');
+    const itemsEl = document.getElementById('items');
+    const countText = document.getElementById('countText');
+    const downloadAllBtn = document.getElementById('downloadAllBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const shareBtn = document.getElementById('shareBtn');
+    const engineStatus = document.getElementById('engineStatus');
+
+    const completedFiles = []; // { name, blob, url }
+    let itemCount = 0;
+
+    function fmtBytes(n) {
+      if (n < 1000) return `${n} B`;
+      if (n < 1_000_000) return `${(n / 1000).toFixed(1)} KB`;
+      return `${(n / 1_000_000).toFixed(2)} MB`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function getExt(name) {
+      const idx = name.lastIndexOf('.');
+      return idx >= 0 ? name.slice(idx + 1).toLowerCase() : '';
+    }
+
+    function getStem(name) {
+      const idx = name.lastIndexOf('.');
+      return (idx >= 0 ? name.slice(0, idx) : name).replace(/[<>:"/\\|?*\x00]/g, '').trim() || 'file';
+    }
+
+    function getTargetBytes() {
+      const val = Math.max(0.1, parseFloat(limitVal.value) || 2.0);
+      const unit = limitUnit.value === 'mib' ? 1024 * 1024 : 1_000_000;
+      return Math.round(val * unit);
+    }
+
+    function renderEngineStatus() {
+      const list = [
+        ['Ảnh (Canvas)', true],
+        ['PDF (pdf.js + jsPDF)', Boolean(window.pdfjsLib && window.jspdf)],
+        ['Office & ZIP (JSZip)', Boolean(window.JSZip)],
+      ];
+      engineStatus.innerHTML = list.map(([label, ok]) =>
+        `<span><i class="engine-dot ${ok ? '' : 'off'}"></i>${escapeHtml(label)}</span>`
+      ).join('');
+    }
+    renderEngineStatus();
+
+    shareBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        const orig = shareBtn.textContent;
+        shareBtn.textContent = 'Đã sao chép!';
+        setTimeout(() => shareBtn.textContent = orig, 1600);
+      } catch {
+        prompt('Sao chép đường link này để gửi cho người khác:', window.location.href);
+      }
+    });
+
+    document.querySelectorAll('#presets .pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        limitVal.value = btn.dataset.val;
+        document.querySelectorAll('#presets .pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    limitVal.addEventListener('input', () => {
+      const v = parseFloat(limitVal.value);
+      document.querySelectorAll('#presets .pill').forEach(b => {
+        b.classList.toggle('active', parseFloat(b.dataset.val) === v);
+      });
+    });
+
+    pickBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) handleFiles(Array.from(fileInput.files));
+      fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(ev => {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const files = Array.from(e.dataTransfer.files || []);
+      if (files.length) handleFiles(files);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      for (const f of completedFiles) URL.revokeObjectURL(f.url);
+      completedFiles.length = 0;
+      itemsEl.innerHTML = '';
+      itemCount = 0;
+      countText.textContent = '0';
+      downloadAllBtn.hidden = true;
+      resultsPanel.hidden = true;
+    });
+
+    downloadAllBtn.addEventListener('click', async () => {
+      if (!window.JSZip || !completedFiles.length) return;
+      downloadAllBtn.disabled = true;
+      downloadAllBtn.textContent = 'Đang đóng gói...';
+      try {
+        const zip = new JSZip();
+        const used = new Set();
+        for (const f of completedFiles) {
+          let arc = f.name;
+          if (used.has(arc)) {
+            const stem = getStem(f.name);
+            const ext = getExt(f.name);
+            let k = 2;
+            while (used.has(`${stem}_${k}${ext ? '.' + ext : ''}`)) k++;
+            arc = `${stem}_${k}${ext ? '.' + ext : ''}`;
+          }
+          used.add(arc);
+          zip.file(arc, f.blob);
+        }
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ket_qua_nen.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } finally {
+        downloadAllBtn.disabled = false;
+        downloadAllBtn.textContent = 'Tải tất cả (.zip)';
+      }
+    });
+
+    function createCard(file) {
+      resultsPanel.hidden = false;
+      itemCount += 1;
+      countText.textContent = String(itemCount);
+
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.innerHTML = `
+        <div class="item-top">
+          <div>
+            <div class="item-name">${escapeHtml(file.name)}</div>
+            <div class="item-meta">Gốc: ${fmtBytes(file.size)} · <span class="js-status">Đang phân tích...</span></div>
+          </div>
+          <span class="status-chip chip-run js-chip">Đang nén</span>
+        </div>
+        <div class="bar"><div class="bar-fill js-bar"></div></div>
+        <div class="downloads js-dl"></div>
+        <div class="warnings js-warn" hidden></div>
+      `;
+      itemsEl.prepend(el);
+      return el;
+    }
+
+    // ------------------------------------------------------------------
+    // Canvas / Image helpers
+    // ------------------------------------------------------------------
+    function canvasToBlob(canvas, mime, quality) {
+      return new Promise(resolve => canvas.toBlob(resolve, mime, quality));
+    }
+
+    function loadImageFromBlob(blob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          resolve(img);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Không đọc được ảnh'));
+        };
+        img.src = url;
+      });
+    }
+
+    function detectAlpha(img) {
+      const sw = Math.min(256, img.naturalWidth || img.width);
+      const sh = Math.min(256, img.naturalHeight || img.height);
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, sw, sh);
+      const data = ctx.getImageData(0, 0, sw, sh).data;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] < 250) return true;
+      }
+      return false;
+    }
+
+    function drawScaled(img, scale, fillBg) {
+      const w0 = img.naturalWidth || img.width;
+      const h0 = img.naturalHeight || img.height;
+      const w = Math.max(16, Math.round(w0 * scale));
+      const h = Math.max(16, Math.round(h0 * scale));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      if (fillBg) {
+        ctx.fillStyle = fillBg;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      return c;
+    }
+
+    async function searchLossyCanvas(img, targetBytes, mime, fillBg, qMin = 0.25, qMax = 0.92) {
+      const scales = [1.0, 0.9, 0.8, 0.72, 0.64, 0.56, 0.48, 0.40, 0.32, 0.25, 0.18, 0.12];
+      for (const sc of scales) {
+        const c = drawScaled(img, sc, fillBg);
+        const minBlob = await canvasToBlob(c, mime, qMin);
+        if (!minBlob || minBlob.size >= targetBytes) continue;
+        // Safari fallback check: if mime=webp not supported, browser returns image/png
+        if (mime === 'image/webp' && minBlob.type !== 'image/webp') return null;
+
+        let lo = qMin, hi = qMax;
+        let bestBlob = minBlob, bestQ = qMin;
+        for (let step = 0; step < 6; step++) {
+          const mid = (lo + hi) / 2;
+          const b = await canvasToBlob(c, mime, mid);
+          if (b && b.size < targetBytes) {
+            bestBlob = b;
+            bestQ = mid;
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        return { blob: bestBlob, quality: Math.round(bestQ * 100), scale: sc };
+      }
+      return null;
+    }
+
+    async function compressImageFile(file, targetBytes, onProgress) {
+      onProgress(25, 'Đang đọc ảnh...');
+      const img = await loadImageFromBlob(file);
+      const ext = getExt(file.name);
+      const stem = getStem(file.name);
+      const hasAlpha = (ext === 'png' || ext === 'webp' || ext === 'gif') && detectAlpha(img);
+      const warnings = [];
+
+      if (ext === 'png') {
+        onProgress(45, hasAlpha ? 'Đang nén PNG nền trong suốt...' : 'Đang tối ưu PNG...');
+        if (hasAlpha) {
+          const webpRes = await searchLossyCanvas(img, targetBytes, 'image/webp', null, 0.22, 0.92);
+          if (webpRes) {
+            warnings.push('Đã chuyển PNG có nền trong suốt sang WebP để giữ trong suốt và nhỏ hơn giới hạn.');
+            return {
+              outputs: [{ name: `${stem}_nen.webp`, blob: webpRes.blob }],
+              method: `WebP (q=${webpRes.quality}, tỷ lệ ${Math.round(webpRes.scale * 100)}%)`,
+              warnings,
+            };
+          }
+        } else {
+          const jpgRes = await searchLossyCanvas(img, targetBytes, 'image/jpeg', '#ffffff', 0.25, 0.92);
+          if (jpgRes) {
+            warnings.push('Đã chuyển PNG sang JPG để giữ độ nét tốt nhất dưới giới hạn.');
+            return {
+              outputs: [{ name: `${stem}_nen.jpg`, blob: jpgRes.blob }],
+              method: `JPEG (q=${jpgRes.quality}, tỷ lệ ${Math.round(jpgRes.scale * 100)}%)`,
+              warnings,
+            };
+          }
+        }
+      }
+
+      if (ext === 'webp') {
+        onProgress(55, 'Đang tìm chất lượng WebP tối ưu...');
+        const webpRes = await searchLossyCanvas(img, targetBytes, 'image/webp', hasAlpha ? null : '#ffffff', 0.22, 0.92);
+        if (webpRes) {
+          return {
+            outputs: [{ name: `${stem}_nen.webp`, blob: webpRes.blob }],
+            method: `WebP (q=${webpRes.quality}, tỷ lệ ${Math.round(webpRes.scale * 100)}%)`,
+            warnings,
+          };
+        }
+      }
+
+      onProgress(60, 'Đang tìm chất lượng JPG tối ưu...');
+      const jpgRes = await searchLossyCanvas(img, targetBytes, 'image/jpeg', '#ffffff', 0.22, 0.92);
+      if (jpgRes) {
+        if (ext !== 'jpg' && ext !== 'jpeg') {
+          warnings.push(`Đã chuyển từ .${ext.toUpperCase()} sang JPG để nén tối ưu.`);
+        }
+        return {
+          outputs: [{ name: `${stem}_nen.jpg`, blob: jpgRes.blob }],
+          method: `JPEG (q=${jpgRes.quality}, tỷ lệ ${Math.round(jpgRes.scale * 100)}%)`,
+          warnings,
+        };
+      }
+
+      // Ultra fallback
+      const small = drawScaled(img, 0.12, '#ffffff');
+      const fallback = await canvasToBlob(small, 'image/jpeg', 0.20);
+      return {
+        outputs: [{ name: `${stem}_nen.jpg`, blob: fallback }],
+        method: 'JPEG siêu nén',
+        warnings: ['Ảnh quá lớn, đã thu nhỏ mạnh để đạt giới hạn.'],
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // PDF compression (pdf.js + jsPDF)
+    // ------------------------------------------------------------------
+    function cloneCanvasScaled(srcCanvas, scale, grayscale) {
+      const w = Math.max(24, Math.round(srcCanvas.width * scale));
+      const h = Math.max(24, Math.round(srcCanvas.height * scale));
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: grayscale });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(srcCanvas, 0, 0, w, h);
+      if (grayscale) {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          d[i] = d[i + 1] = d[i + 2] = y;
+        }
+        ctx.putImageData(imgData, 0, 0);
+      }
+      return c;
+    }
+
+    async function buildPdfBlob(pageItems, relScale, quality, grayscale) {
+      const { jsPDF } = window.jspdf;
+      let doc = null;
+      for (let i = 0; i < pageItems.length; i++) {
+        const item = pageItems[i];
+        const work = (relScale === 1 && !grayscale)
+          ? item.canvas
+          : cloneCanvasScaled(item.canvas, relScale, grayscale);
+        const dataUrl = work.toDataURL('image/jpeg', quality);
+        const orient = item.widthPt >= item.heightPt ? 'landscape' : 'portrait';
+        if (i === 0) {
+          doc = new jsPDF({ orientation: orient, unit: 'pt', format: [item.widthPt, item.heightPt], compress: true });
+        } else {
+          doc.addPage([item.widthPt, item.heightPt], orient);
+        }
+        doc.addImage(dataUrl, 'JPEG', 0, 0, item.widthPt, item.heightPt, undefined, 'FAST');
+      }
+      return doc.output('blob');
+    }
+
+    async function compressPdfBlob(arrayBuf, baseName, targetBytes, onProgress) {
+      if (!window.pdfjsLib || !window.jspdf) {
+        throw new Error('Không tải được thư viện nén PDF (pdf.js / jsPDF).');
+      }
+      onProgress(10, 'Đang đọc các trang PDF...');
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuf }).promise;
+      const numPages = pdf.numPages;
+
+      // Render một lần ở độ phân giải hợp lý để vừa nét vừa không tràn RAM điện thoại
+      const baseScale = numPages <= 8 ? 1.8 : numPages <= 20 ? 1.45 : numPages <= 45 ? 1.15 : 0.9;
+      const pageItems = [];
+
+      for (let p = 1; p <= numPages; p++) {
+        onProgress(10 + Math.round((p / numPages) * 40), `Đang xử lý trang ${p}/${numPages}...`);
+        const page = await pdf.getPage(p);
+        const vp1 = page.getViewport({ scale: 1.0 });
+        const vp = page.getViewport({ scale: baseScale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        pageItems.push({ canvas, widthPt: vp1.width, heightPt: vp1.height });
+      }
+
+      const presets = [
+        [1.00, 0.80, false, 'Rất nét · q=80'],
+        [0.92, 0.70, false, 'Nét · q=70'],
+        [0.82, 0.60, false, 'Cân bằng · q=60'],
+        [0.72, 0.52, false, 'Gọn · q=52'],
+        [0.64, 0.44, false, 'Nén mạnh · q=44'],
+        [0.56, 0.36, false, 'Siêu nén · q=36'],
+        [0.48, 0.30, false, 'Cực đại · q=30'],
+        [0.66, 0.38, true,  'Trắng đen · q=38'],
+        [0.52, 0.30, true,  'Trắng đen siêu nén'],
+        [0.40, 0.24, true,  'Trắng đen cực đại'],
+      ];
+
+      let bestBlob = null;
+      let bestLabel = '';
+      for (let i = 0; i < presets.length; i++) {
+        const [rel, q, gray, label] = presets[i];
+        onProgress(52 + Math.round((i / presets.length) * 44), `Đang nén PDF (${label})...`);
+        const blob = await buildPdfBlob(pageItems, rel, q, gray);
+        if (!bestBlob || blob.size < bestBlob.size) {
+          bestBlob = blob;
+          bestLabel = label;
+        }
+        if (blob.size < targetBytes) {
+          return {
+            outputs: [{ name: `${getStem(baseName)}_nen.pdf`, blob }],
+            method: `PDF (${label})`,
+            warnings: ['Chữ trong PDF được tối ưu dưới dạng ảnh nén để đảm bảo dung lượng luôn dưới giới hạn.'],
+          };
+        }
+      }
+
+      // Giải phóng bộ nhớ canvas
+      for (const item of pageItems) {
+        item.canvas.width = 0;
+        item.canvas.height = 0;
+      }
+
+      return {
+        outputs: [{ name: `${getStem(baseName)}_nen.pdf`, blob: bestBlob }],
+        method: `PDF (${bestLabel})`,
+        warnings: ['Tài liệu nhiều trang nên vẫn lớn hơn giới hạn. Hãy bật "Chia nhỏ nếu không thể nén thêm" để tách phần.'],
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // Office (DOCX / XLSX / PPTX) compression via JSZip
+    // ------------------------------------------------------------------
+    async function recompressEmbeddedImage(uint8, ext, maxDim, quality) {
+      const mime = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+      const origBlob = new Blob([uint8], { type: mime });
+      try {
+        const img = await loadImageFromBlob(origBlob);
+        const w0 = img.naturalWidth || img.width;
+        const h0 = img.naturalHeight || img.height;
+        const sc = Math.max(w0, h0) > maxDim ? maxDim / Math.max(w0, h0) : 1.0;
+        const c = drawScaled(img, sc, ext === 'jpg' || ext === 'jpeg' ? '#ffffff' : null);
+        const outBlob = await canvasToBlob(c, mime, ext === 'png' ? undefined : quality);
+        if (!outBlob) return uint8;
+        const outArr = new Uint8Array(await outBlob.arrayBuffer());
+        return outArr.byteLength < uint8.byteLength ? outArr : uint8;
+      } catch {
+        return uint8;
+      }
+    }
+
+    async function compressOfficeFile(file, targetBytes, onProgress) {
+      if (!window.JSZip) throw new Error('Không tải được JSZip.');
+      const ext = getExt(file.name);
+      const stem = getStem(file.name);
+      const buf = await file.arrayBuffer();
+
+      const rounds = [
+        { maxDim: null, q: 0, label: 'ZIP mức tối đa' },
+        { maxDim: 1600, q: 0.72, label: 'Ảnh 1600px · q=72' },
+        { maxDim: 1280, q: 0.60, label: 'Ảnh 1280px · q=60' },
+        { maxDim: 960,  q: 0.48, label: 'Ảnh 960px · q=48' },
+        { maxDim: 720,  q: 0.36, label: 'Ảnh 720px · q=36' },
+        { maxDim: 520,  q: 0.28, label: 'Ảnh 520px · q=28' },
+      ];
+
+      let bestBlob = null;
+      let bestLabel = '';
+
+      for (let r = 0; r < rounds.length; r++) {
+        const rd = rounds[r];
+        onProgress(15 + Math.round((r / rounds.length) * 78), `Đang nén Office (${rd.label})...`);
+        const zin = await JSZip.loadAsync(buf);
+        const zout = new JSZip();
+        const entries = Object.values(zin.files);
+
+        for (const entry of entries) {
+          if (entry.dir) continue;
+          const lower = entry.name.toLowerCase();
+          const iext = getExt(lower);
+          let data = await entry.async('uint8array');
+
+          if (rd.maxDim && /^(word|xl|ppt)\/media\//.test(lower) && ['jpg', 'jpeg', 'png', 'webp'].includes(iext)) {
+            data = await recompressEmbeddedImage(data, iext, rd.maxDim, rd.q);
+          } else if (/^(word|xl|ppt)\/embeddings\//.test(lower) && OFFICE_EXTS.has(iext)) {
+            try {
+              const subZip = await JSZip.loadAsync(data);
+              const subOut = await subZip.generateAsync({
+                type: 'uint8array',
+                compression: 'DEFLATE',
+                compressionOptions: { level: 9 },
+              });
+              if (subOut.byteLength < data.byteLength) data = subOut;
+            } catch {}
+          }
+          zout.file(entry.name, data, { compression: 'DEFLATE', compressionOptions: { level: 9 } });
+        }
+
+        const blob = await zout.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 9 },
+        });
+        if (!bestBlob || blob.size < bestBlob.size) {
+          bestBlob = blob;
+          bestLabel = rd.label;
+        }
+        if (blob.size < targetBytes) {
+          return {
+            outputs: [{ name: `${stem}_nen.${ext}`, blob }],
+            method: `Office (${rd.label})`,
+            warnings: [],
+          };
+        }
+      }
+
+      return {
+        outputs: [{ name: `${stem}_nen.${ext}`, blob: bestBlob }],
+        method: `Office (${bestLabel})`,
+        warnings: ['Tệp Office chứa dữ liệu nhúng nặng (ví dụ nhiều bảng Excel/font). Bạn có thể bật "Chia nhỏ" hoặc dùng bản Python (có nén 7z Ultra).'],
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // ZIP & generic compression
+    // ------------------------------------------------------------------
+    async function compressZipFile(file, targetBytes, onProgress) {
+      if (!window.JSZip) throw new Error('Không tải được JSZip.');
+      onProgress(20, 'Đang mở tệp ZIP để nén sâu bên trong...');
+      const zin = await JSZip.loadAsync(await file.arrayBuffer());
+      const zout = new JSZip();
+      const entries = Object.values(zin.files).filter(e => !e.dir);
+      const totalRaw = (await Promise.all(entries.map(e => e.async('uint8array')))).reduce((a, b) => a + b.byteLength, 0);
+
+      for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        onProgress(25 + Math.round((i / Math.max(1, entries.length)) * 55), `Đang nén tệp con: ${entry.name}...`);
+        const raw = await entry.async('uint8array');
+        const iext = getExt(entry.name);
+        const estBudget = Math.max(200_000, Math.floor(targetBytes * 0.90 * (raw.byteLength / Math.max(1, totalRaw))));
+
+        if (raw.byteLength > estBudget && iext === 'pdf' && window.pdfjsLib && window.jspdf) {
+          try {
+            const res = await compressPdfBlob(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), entry.name, estBudget, () => {});
+            const subBlob = res.outputs[0].blob;
+            if (subBlob.size < raw.byteLength) {
+              zout.file(entry.name, new Uint8Array(await subBlob.arrayBuffer()), { compression: 'DEFLATE', compressionOptions: { level: 9 } });
+              continue;
+            }
+          } catch {}
+        } else if (raw.byteLength > estBudget && IMAGE_EXTS.has(iext)) {
+          try {
+            const subArr = await recompressEmbeddedImage(raw, iext, 1600, 0.72);
+            if (subArr.byteLength < raw.byteLength) {
+              zout.file(entry.name, subArr, { compression: 'DEFLATE', compressionOptions: { level: 9 } });
+              continue;
+            }
+          } catch {}
+        }
+        zout.file(entry.name, raw, { compression: 'DEFLATE', compressionOptions: { level: 9 } });
+      }
+
+      onProgress(88, 'Đang đóng gói lại ZIP...');
+      const blob = await zout.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+      return {
+        outputs: [{ name: `${getStem(file.name)}_nen.zip`, blob }],
+        method: 'ZIP nén sâu mức 9',
+        warnings: [],
+      };
+    }
+
+    async function compressGenericFile(file, targetBytes, onProgress) {
+      if (!window.JSZip) {
+        return {
+          outputs: [{ name: file.name, blob: file }],
+          method: 'Giữ nguyên',
+          warnings: ['Không tải được thư viện nén ZIP.'],
+        };
+      }
+      onProgress(40, 'Đang nén tệp sang ZIP mức tối đa...');
+      const zip = new JSZip();
+      zip.file(file.name, file, { compression: 'DEFLATE', compressionOptions: { level: 9 } });
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+      const warnings = [];
+      if (['mp4', 'mov', 'mkv', 'avi', 'webm', 'mp3', 'wav', 'm4a'].includes(getExt(file.name))) {
+        warnings.push('Nén video/âm thanh trên trình duyệt bị giới hạn. Nếu cần giảm sâu MP4/MP3, dùng bản Python kèm ffmpeg.');
+      }
+      return {
+        outputs: [{ name: `${getStem(file.name)}_nen.zip`, blob }],
+        method: 'ZIP DEFLATE mức 9',
+        warnings,
+      };
+    }
+
+    function splitBlob(blob, baseName, targetBytes) {
+      const chunkSize = Math.max(1024, targetBytes - 10_000);
+      const parts = [];
+      let offset = 0, idx = 1;
+      while (offset < blob.size) {
+        const end = Math.min(blob.size, offset + chunkSize);
+        const suffix = String(idx).padStart(3, '0');
+        parts.push({ name: `${baseName}.part${suffix}`, blob: blob.slice(offset, end) });
+        offset = end;
+        idx++;
+      }
+      return parts;
+    }
+
+    // ------------------------------------------------------------------
+    // Main pipeline
+    // ------------------------------------------------------------------
+    async function handleFiles(files) {
+      const targetBytes = getTargetBytes();
+      const doSplit = optSplit.checked;
+      const doForce = optForce.checked;
+
+      for (const file of files) {
+        const card = createCard(file);
+        const statusEl = card.querySelector('.js-status');
+        const chipEl = card.querySelector('.js-chip');
+        const barEl = card.querySelector('.js-bar');
+        const dlEl = card.querySelector('.js-dl');
+        const warnEl = card.querySelector('.js-warn');
+
+        const setProg = (pct, msg) => {
+          barEl.style.width = `${pct}%`;
+          if (msg) statusEl.textContent = msg;
+        };
+
+        try {
+          let result;
+          const ext = getExt(file.name);
+
+          if (file.size < targetBytes && !doForce) {
+            result = {
+              outputs: [{ name: file.name, blob: file }],
+              method: 'Giữ nguyên 100% chất lượng gốc',
+              warnings: [],
+            };
+          } else if (IMAGE_EXTS.has(ext)) {
+            result = await compressImageFile(file, targetBytes, setProg);
+          } else if (ext === 'pdf') {
+            const buf = await file.arrayBuffer();
+            result = await compressPdfBlob(buf, file.name, targetBytes, setProg);
+          } else if (OFFICE_EXTS.has(ext)) {
+            result = await compressOfficeFile(file, targetBytes, setProg);
+          } else if (ext === 'zip') {
+            result = await compressZipFile(file, targetBytes, setProg);
+          } else {
+            result = await compressGenericFile(file, targetBytes, setProg);
+          }
+
+          let outputs = result.outputs;
+          let isSplit = false;
+          let maxOut = Math.max(...outputs.map(o => o.blob.size));
+          const warnings = [...(result.warnings || [])];
+
+          if (maxOut >= targetBytes && doSplit) {
+            const pick = outputs[0].blob.size < file.size ? outputs[0] : { name: file.name, blob: file };
+            outputs = splitBlob(pick.blob, pick.name, targetBytes);
+            maxOut = Math.max(...outputs.map(o => o.blob.size));
+            isSplit = true;
+            warnings.push(
+              `Đã chia thành ${outputs.length} phần đều < ${fmtBytes(targetBytes)}. Ghép lại — Windows: copy /b *.part* ten_tep | macOS/Linux: cat *.part* > ten_tep`
+            );
+          }
+
+          const underLimit = outputs.every(o => o.blob.size < targetBytes);
+          const totalOut = outputs.reduce((a, b) => a + b.blob.size, 0);
+          const savedPct = file.size > 0 ? Math.round(((file.size - totalOut) / file.size) * 1000) / 10 : 0;
+
+          barEl.style.width = '100%';
+          if (underLimit) {
+            chipEl.className = 'status-chip chip-ok';
+            chipEl.textContent = isSplit ? `Đã chia ${outputs.length} phần` : `Đạt (< ${fmtBytes(targetBytes)})`;
+          } else {
+            chipEl.className = 'status-chip chip-warn';
+            chipEl.textContent = 'Vẫn ≥ giới hạn';
+          }
+
+          const diffTxt = savedPct >= 0 ? `giảm ${savedPct}%` : `tăng ${Math.abs(savedPct)}%`;
+          statusEl.textContent = `${fmtBytes(file.size)} → ${fmtBytes(maxOut)} (${diffTxt}) · ${result.method}`;
+
+          dlEl.innerHTML = outputs.map(o => {
+            const url = URL.createObjectURL(o.blob);
+            completedFiles.push({ name: o.name, blob: o.blob, url });
+            return `<a class="btn btn-primary btn-sm" href="${url}" download="${escapeHtml(o.name)}">Tải: ${escapeHtml(o.name)}</a>`;
+          }).join('');
+          downloadAllBtn.hidden = completedFiles.length < 2;
+
+          if (warnings.length) {
+            warnEl.hidden = false;
+            warnEl.textContent = warnings.join(' · ');
+          }
+        } catch (err) {
+          barEl.style.width = '100%';
+          barEl.style.background = '#b42318';
+          chipEl.className = 'status-chip chip-err';
+          chipEl.textContent = 'Lỗi';
+          statusEl.textContent = err && err.message ? err.message : 'Không thể xử lý tệp này.';
+        }
+      }
+    }
+  </script>
+</body>
+</html>
