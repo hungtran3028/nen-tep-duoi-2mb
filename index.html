@@ -883,31 +883,34 @@
         [0.66, 0.38, true,  'Trắng đen · q=38'],
         [0.52, 0.30, true,  'Trắng đen siêu nén'],
         [0.40, 0.24, true,  'Trắng đen cực đại'],
+        [0.32, 0.20, true,  'Trắng đen tối đa'],
       ];
 
       let bestBlob = null;
       let bestLabel = '';
-      for (let i = 0; i < presets.length; i++) {
-        const [rel, q, gray, label] = presets[i];
-        onProgress(52 + Math.round((i / presets.length) * 44), `Đang nén PDF (${label})...`);
-        const blob = await buildPdfBlob(pageItems, rel, q, gray);
-        if (!bestBlob || blob.size < bestBlob.size) {
-          bestBlob = blob;
-          bestLabel = label;
+      try {
+        for (let i = 0; i < presets.length; i++) {
+          const [rel, q, gray, label] = presets[i];
+          onProgress(52 + Math.round((i / presets.length) * 44), `Đang nén PDF (${label})...`);
+          await new Promise(r => setTimeout(r, 0));
+          const blob = await buildPdfBlob(pageItems, rel, q, gray);
+          if (!bestBlob || blob.size < bestBlob.size) {
+            bestBlob = blob;
+            bestLabel = label;
+          }
+          if (blob.size < targetBytes) {
+            return {
+              outputs: [{ name: `${getStem(baseName)}_nen.pdf`, blob }],
+              method: `PDF (${label})`,
+              warnings: ['Chữ trong PDF được tối ưu dưới dạng ảnh nén để đảm bảo dung lượng luôn dưới giới hạn.'],
+            };
+          }
         }
-        if (blob.size < targetBytes) {
-          return {
-            outputs: [{ name: `${getStem(baseName)}_nen.pdf`, blob }],
-            method: `PDF (${label})`,
-            warnings: ['Chữ trong PDF được tối ưu dưới dạng ảnh nén để đảm bảo dung lượng luôn dưới giới hạn.'],
-          };
+      } finally {
+        for (const item of pageItems) {
+          item.canvas.width = 0;
+          item.canvas.height = 0;
         }
-      }
-
-      // Giải phóng bộ nhớ canvas
-      for (const item of pageItems) {
-        item.canvas.width = 0;
-        item.canvas.height = 0;
       }
 
       return {
